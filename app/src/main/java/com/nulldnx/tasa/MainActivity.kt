@@ -1,11 +1,14 @@
 package com.nulldnx.tasa
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.nulldnx.tasa.databinding.ActivityMainBinding
@@ -14,14 +17,25 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
+enum class RateType(
+    val title: String,
+    val currencyLabel: String,
+    val symbol: String
+) {
+    BCV_USD("Dólar BCV", "USD ($)", "$"),
+    PARALELO_USD("Dólar Paralelo", "USD ($)", "$"),
+    BCV_EUR("Euro BCV", "EUR (€)", "€"),
+    BINANCE_USDT("USDT Binance", "USDT (₮)", "₮")
+}
+
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var repository: RateRepository
+    private lateinit var prefs: SharedPreferences
 
-    private var bcvRate: Double = 0.0
-    private var paraleloRate: Double = 0.0
-    private var isUsingBcv: Boolean = true
+    private var currentRates: ExchangeRates? = null
+    private var selectedRateType: RateType = RateType.BCV_USD
 
     private var isUpdatingText: Boolean = false
 
@@ -29,52 +43,100 @@ class MainActivity : AppCompatActivity() {
         isGroupingUsed = false
     }
 
+    companion object {
+        private const val PREFS_NAME = "tasa_prefs"
+        private const val KEY_THEME = "pref_theme"
+        private const val KEY_SELECTED_RATE = "pref_selected_rate"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+        // Apply saved theme before view inflation if set
+        applySavedTheme()
+
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         repository = RateRepository(this)
 
-        // Restore selected rate mode from preferences
-        val prefs = getSharedPreferences("tasa_cache", Context.MODE_PRIVATE)
-        isUsingBcv = prefs.getBoolean("key_is_using_bcv", true)
+        // Restore selected rate
+        val savedRateName = prefs.getString(KEY_SELECTED_RATE, RateType.BCV_USD.name)
+        selectedRateType = try {
+            RateType.valueOf(savedRateName ?: RateType.BCV_USD.name)
+        } catch (_: Exception) {
+            RateType.BCV_USD
+        }
 
+        updateThemeToggleButton()
         setupListeners()
+        updateCurrencyLabels()
+
         loadCachedAndFetch()
     }
 
+    private fun applySavedTheme() {
+        val themePref = prefs.getString(KEY_THEME, "system")
+        when (themePref) {
+            "dark" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+            "light" -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+            else -> AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
+        }
+    }
+
+    private fun isCurrentlyDarkMode(): Boolean {
+        val currentNightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return currentNightMode == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun updateThemeToggleButton() {
+        val isDark = isCurrentlyDarkMode()
+        binding.btnThemeToggle.text = if (isDark) {
+            getString(R.string.theme_light_action)
+        } else {
+            getString(R.string.theme_dark_action)
+        }
+    }
+
+    private fun toggleTheme() {
+        val isDark = isCurrentlyDarkMode()
+        val newTheme = if (isDark) "light" else "dark"
+        prefs.edit().putString(KEY_THEME, newTheme).apply()
+
+        val mode = if (isDark) {
+            AppCompatDelegate.MODE_NIGHT_NO
+        } else {
+            AppCompatDelegate.MODE_NIGHT_YES
+        }
+        AppCompatDelegate.setDefaultNightMode(mode)
+    }
+
     private fun setupListeners() {
-        binding.cardBcv.setOnClickListener {
-            if (!isUsingBcv) {
-                isUsingBcv = true
-                saveRateMode()
-                updateCardVisuals()
-                recalculateFromCurrentUsd()
-            }
+        // Theme toggle
+        binding.btnThemeToggle.setOnClickListener {
+            toggleTheme()
         }
 
-        binding.cardParalelo.setOnClickListener {
-            if (isUsingBcv) {
-                isUsingBcv = false
-                saveRateMode()
-                updateCardVisuals()
-                recalculateFromCurrentUsd()
-            }
-        }
+        // Rate Card Selection
+        binding.cardBcvUsd.setOnClickListener { selectRate(RateType.BCV_USD) }
+        binding.cardParaleloUsd.setOnClickListener { selectRate(RateType.PARALELO_USD) }
+        binding.cardBcvEur.setOnClickListener { selectRate(RateType.BCV_EUR) }
+        binding.cardUsdt.setOnClickListener { selectRate(RateType.BINANCE_USDT) }
 
+        // Refresh
         binding.btnRefresh.setOnClickListener {
             fetchRatesFromNetwork()
         }
 
         // Bidirectional Calculator Listeners
-        binding.etUsd.addTextChangedListener(object : TextWatcher {
+        binding.etForeign.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 if (isUpdatingText) return
                 val input = s?.toString()?.trim() ?: ""
-                val rate = getActiveRate()
+                val rate = getActiveRateValue()
 
                 if (input.isEmpty() || rate <= 0.0) {
                     isUpdatingText = true
@@ -83,9 +145,9 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
 
-                val usdVal = input.toDoubleOrNull()
-                if (usdVal != null) {
-                    val vesVal = usdVal * rate
+                val foreignVal = input.toDoubleOrNull()
+                if (foreignVal != null) {
+                    val vesVal = foreignVal * rate
                     isUpdatingText = true
                     binding.etVes.setText(df.format(vesVal))
                     isUpdatingText = false
@@ -99,90 +161,104 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {
                 if (isUpdatingText) return
                 val input = s?.toString()?.trim() ?: ""
-                val rate = getActiveRate()
+                val rate = getActiveRateValue()
 
                 if (input.isEmpty() || rate <= 0.0) {
                     isUpdatingText = true
-                    binding.etUsd.setText("")
+                    binding.etForeign.setText("")
                     isUpdatingText = false
                     return
                 }
 
                 val vesVal = input.toDoubleOrNull()
                 if (vesVal != null) {
-                    val usdVal = vesVal / rate
+                    val foreignVal = vesVal / rate
                     isUpdatingText = true
-                    binding.etUsd.setText(df.format(usdVal))
+                    binding.etForeign.setText(df.format(foreignVal))
                     isUpdatingText = false
                 }
             }
         })
 
-        // Quick Preset Chips
-        binding.btnQuick1.setOnClickListener { setUsdAmount(1.0) }
-        binding.btnQuick5.setOnClickListener { setUsdAmount(5.0) }
-        binding.btnQuick10.setOnClickListener { setUsdAmount(10.0) }
-        binding.btnQuick20.setOnClickListener { setUsdAmount(20.0) }
-        binding.btnQuick50.setOnClickListener { setUsdAmount(50.0) }
-        binding.btnQuick100.setOnClickListener { setUsdAmount(100.0) }
+        // Quick Presets
+        binding.btnQuick1.setOnClickListener { setForeignAmount(1.0) }
+        binding.btnQuick5.setOnClickListener { setForeignAmount(5.0) }
+        binding.btnQuick10.setOnClickListener { setForeignAmount(10.0) }
+        binding.btnQuick20.setOnClickListener { setForeignAmount(20.0) }
+        binding.btnQuick50.setOnClickListener { setForeignAmount(50.0) }
+        binding.btnQuick100.setOnClickListener { setForeignAmount(100.0) }
 
         binding.btnClear.setOnClickListener {
             isUpdatingText = true
-            binding.etUsd.setText("")
+            binding.etForeign.setText("")
             binding.etVes.setText("")
             isUpdatingText = false
         }
     }
 
-    private fun setUsdAmount(amount: Double) {
-        val formatted = df.format(amount)
-        binding.etUsd.setText(formatted)
-        binding.etUsd.setSelection(formatted.length)
+    private fun selectRate(type: RateType) {
+        if (selectedRateType != type) {
+            selectedRateType = type
+            prefs.edit().putString(KEY_SELECTED_RATE, type.name).apply()
+            updateCurrencyLabels()
+            updateCardVisuals()
+            recalculateFromCurrentForeign()
+        }
     }
 
-    private fun recalculateFromCurrentUsd() {
-        val currentUsd = binding.etUsd.text.toString().toDoubleOrNull()
-        val rate = getActiveRate()
-        if (currentUsd != null && rate > 0.0) {
+    private fun updateCurrencyLabels() {
+        binding.labelForeign.text = selectedRateType.currencyLabel
+        val s = selectedRateType.symbol
+        binding.btnQuick1.text = "$s 1"
+        binding.btnQuick5.text = "$s 5"
+        binding.btnQuick10.text = "$s 10"
+        binding.btnQuick20.text = "$s 20"
+        binding.btnQuick50.text = "$s 50"
+        binding.btnQuick100.text = "$s 100"
+    }
+
+    private fun setForeignAmount(amount: Double) {
+        val formatted = df.format(amount)
+        binding.etForeign.setText(formatted)
+        binding.etForeign.setSelection(formatted.length)
+    }
+
+    private fun recalculateFromCurrentForeign() {
+        val current = binding.etForeign.text.toString().toDoubleOrNull()
+        val rate = getActiveRateValue()
+        if (current != null && rate > 0.0) {
             isUpdatingText = true
-            binding.etVes.setText(df.format(currentUsd * rate))
+            binding.etVes.setText(df.format(current * rate))
             isUpdatingText = false
         }
     }
 
-    private fun getActiveRate(): Double {
-        return if (isUsingBcv) bcvRate else paraleloRate
-    }
-
-    private fun saveRateMode() {
-        getSharedPreferences("tasa_cache", Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean("key_is_using_bcv", isUsingBcv)
-            .apply()
+    private fun getActiveRateValue(): Double {
+        val r = currentRates ?: return 0.0
+        return when (selectedRateType) {
+            RateType.BCV_USD -> r.bcvUsd
+            RateType.PARALELO_USD -> r.paraleloUsd
+            RateType.BCV_EUR -> r.bcvEur
+            RateType.BINANCE_USDT -> r.binanceUsdt
+        }
     }
 
     private fun updateCardVisuals() {
-        if (isUsingBcv) {
-            binding.cardBcv.background =
-                ContextCompat.getDrawable(this, R.drawable.bg_card_selected)
-            binding.badgeBcv.text = "• Activa"
-            binding.badgeBcv.setTextColor(getColorFromAttr(R.attr.appTextPrimaryColor))
+        val primaryColor = getColorFromAttr(R.attr.appTextPrimaryColor)
+        val secondaryColor = getColorFromAttr(R.attr.appTextSecondaryColor)
+        val selectedBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selected)
+        val unselectedBg = ContextCompat.getDrawable(this, R.drawable.bg_card_unselected)
 
-            binding.cardParalelo.background =
-                ContextCompat.getDrawable(this, R.drawable.bg_card_unselected)
-            binding.badgeParalelo.text = "Toca para usar"
-            binding.badgeParalelo.setTextColor(getColorFromAttr(R.attr.appTextSecondaryColor))
-        } else {
-            binding.cardBcv.background =
-                ContextCompat.getDrawable(this, R.drawable.bg_card_unselected)
-            binding.badgeBcv.text = "Toca para usar"
-            binding.badgeBcv.setTextColor(getColorFromAttr(R.attr.appTextSecondaryColor))
-
-            binding.cardParalelo.background =
-                ContextCompat.getDrawable(this, R.drawable.bg_card_selected)
-            binding.badgeParalelo.text = "• Activa"
-            binding.badgeParalelo.setTextColor(getColorFromAttr(R.attr.appTextPrimaryColor))
+        fun updateCard(isSelected: Boolean, card: android.view.View, badge: android.widget.TextView) {
+            card.background = if (isSelected) selectedBg else unselectedBg
+            badge.text = if (isSelected) "• Activa" else "Toca para usar"
+            badge.setTextColor(if (isSelected) primaryColor else secondaryColor)
         }
+
+        updateCard(selectedRateType == RateType.BCV_USD, binding.cardBcvUsd, binding.badgeBcvUsd)
+        updateCard(selectedRateType == RateType.PARALELO_USD, binding.cardParaleloUsd, binding.badgeParaleloUsd)
+        updateCard(selectedRateType == RateType.BCV_EUR, binding.cardBcvEur, binding.badgeBcvEur)
+        updateCard(selectedRateType == RateType.BINANCE_USDT, binding.cardUsdt, binding.badgeUsdt)
     }
 
     private fun getColorFromAttr(attrResId: Int): Int {
@@ -206,7 +282,7 @@ class MainActivity : AppCompatActivity() {
             result.onSuccess { rates ->
                 applyRates(rates)
             }.onFailure { err ->
-                if (bcvRate == 0.0 && paraleloRate == 0.0) {
+                if (currentRates == null) {
                     binding.tvStatus.text = getString(R.string.error_fetching)
                 }
                 Toast.makeText(
@@ -219,11 +295,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyRates(rates: ExchangeRates) {
-        bcvRate = rates.bcv
-        paraleloRate = rates.paralelo
+        currentRates = rates
 
-        binding.tvBcvRate.text = String.format(Locale.US, "%.2f Bs.", bcvRate)
-        binding.tvParaleloRate.text = String.format(Locale.US, "%.2f Bs.", paraleloRate)
+        binding.tvBcvUsdRate.text = String.format(Locale.US, "%.2f Bs.", rates.bcvUsd)
+        binding.tvParaleloUsdRate.text = String.format(Locale.US, "%.2f Bs.", rates.paraleloUsd)
+        binding.tvBcvEurRate.text = String.format(Locale.US, "%.2f Bs.", rates.bcvEur)
+        binding.tvUsdtRate.text = String.format(Locale.US, "%.2f Bs.", rates.binanceUsdt)
 
         val statusText = if (rates.isFromCache) {
             "${getString(R.string.status_offline)} • ${rates.lastUpdated}"
@@ -233,6 +310,6 @@ class MainActivity : AppCompatActivity() {
         binding.tvStatus.text = statusText
 
         updateCardVisuals()
-        recalculateFromCurrentUsd()
+        recalculateFromCurrentForeign()
     }
 }
