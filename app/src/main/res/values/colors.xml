@@ -3,6 +3,7 @@
     <!-- Base monochrome palette -->
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
+    <color name="ic_launcher_background">#141414</color>
 
     <!-- Light Theme Colors -->
     <color name="background_light">#FFFFFF</color>
