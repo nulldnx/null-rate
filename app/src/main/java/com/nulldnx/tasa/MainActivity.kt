@@ -1,11 +1,15 @@
 package com.nulldnx.tasa
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.HapticFeedbackConstants
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -112,17 +116,133 @@ class MainActivity : AppCompatActivity() {
         AppCompatDelegate.setDefaultNightMode(mode)
     }
 
+    private fun copyToClipboard(label: String, textToCopy: String, toastMsg: String, view: View? = null) {
+        if (textToCopy.isBlank()) {
+            Toast.makeText(this, getString(R.string.toast_nothing_to_copy), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = ClipData.newPlainText(label, textToCopy)
+        clipboard.setPrimaryClip(clip)
+
+        view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        Toast.makeText(this, toastMsg, Toast.LENGTH_SHORT).show()
+    }
+
     private fun setupListeners() {
         // Theme toggle
         binding.btnThemeToggle.setOnClickListener {
             toggleTheme()
         }
 
-        // Rate Card Selection
+        // Rate Card Selection (Normal click)
         binding.cardBcvUsd.setOnClickListener { selectRate(RateType.BCV_USD) }
         binding.cardParaleloUsd.setOnClickListener { selectRate(RateType.PARALELO_USD) }
         binding.cardBcvEur.setOnClickListener { selectRate(RateType.BCV_EUR) }
         binding.cardUsdt.setOnClickListener { selectRate(RateType.BINANCE_USDT) }
+
+        // Rate Card Long Click (Copy Rate)
+        binding.cardBcvUsd.setOnLongClickListener { view ->
+            val rate = currentRates?.bcvUsd ?: 0.0
+            if (rate > 0.0) {
+                val formatted = df.format(rate)
+                copyToClipboard(
+                    label = "Tasa BCV",
+                    textToCopy = formatted,
+                    toastMsg = String.format(getString(R.string.toast_copied_rate), "BCV", formatted),
+                    view = view
+                )
+            }
+            true
+        }
+
+        binding.cardParaleloUsd.setOnLongClickListener { view ->
+            val rate = currentRates?.paraleloUsd ?: 0.0
+            if (rate > 0.0) {
+                val formatted = df.format(rate)
+                copyToClipboard(
+                    label = "Tasa Paralelo",
+                    textToCopy = formatted,
+                    toastMsg = String.format(getString(R.string.toast_copied_rate), "Paralelo", formatted),
+                    view = view
+                )
+            }
+            true
+        }
+
+        binding.cardBcvEur.setOnLongClickListener { view ->
+            val rate = currentRates?.bcvEur ?: 0.0
+            if (rate > 0.0) {
+                val formatted = df.format(rate)
+                copyToClipboard(
+                    label = "Tasa Euro BCV",
+                    textToCopy = formatted,
+                    toastMsg = String.format(getString(R.string.toast_copied_rate), "Euro", formatted),
+                    view = view
+                )
+            }
+            true
+        }
+
+        binding.cardUsdt.setOnLongClickListener { view ->
+            val rate = currentRates?.binanceUsdt ?: 0.0
+            if (rate > 0.0) {
+                val formatted = df.format(rate)
+                copyToClipboard(
+                    label = "Tasa USDT",
+                    textToCopy = formatted,
+                    toastMsg = String.format(getString(R.string.toast_copied_rate), "USDT", formatted),
+                    view = view
+                )
+            }
+            true
+        }
+
+        // Calculator Fields Long Click (Copy Amount)
+        binding.etVes.setOnLongClickListener { view ->
+            val text = binding.etVes.text.toString().trim()
+            if (text.isNotEmpty()) {
+                copyToClipboard(
+                    label = "Monto VES",
+                    textToCopy = text,
+                    toastMsg = String.format(getString(R.string.toast_copied_amount), "$text Bs."),
+                    view = view
+                )
+            } else {
+                Toast.makeText(this, getString(R.string.toast_nothing_to_copy), Toast.LENGTH_SHORT).show()
+            }
+            true
+        }
+
+        binding.etForeign.setOnLongClickListener { view ->
+            val text = binding.etForeign.text.toString().trim()
+            if (text.isNotEmpty()) {
+                copyToClipboard(
+                    label = "Monto Divisa",
+                    textToCopy = text,
+                    toastMsg = String.format(getString(R.string.toast_copied_amount), "$text ${selectedRateType.symbol}"),
+                    view = view
+                )
+            } else {
+                Toast.makeText(this, getString(R.string.toast_nothing_to_copy), Toast.LENGTH_SHORT).show()
+            }
+            true
+        }
+
+        // Quick Copy Button for VES
+        binding.btnCopyVes.setOnClickListener { view ->
+            val text = binding.etVes.text.toString().trim()
+            if (text.isNotEmpty()) {
+                copyToClipboard(
+                    label = "Monto VES",
+                    textToCopy = text,
+                    toastMsg = String.format(getString(R.string.toast_copied_amount), "$text Bs."),
+                    view = view
+                )
+            } else {
+                Toast.makeText(this, getString(R.string.toast_nothing_to_copy), Toast.LENGTH_SHORT).show()
+            }
+        }
 
         // Refresh
         binding.btnRefresh.setOnClickListener {
@@ -249,7 +369,7 @@ class MainActivity : AppCompatActivity() {
         val selectedBg = ContextCompat.getDrawable(this, R.drawable.bg_card_selected)
         val unselectedBg = ContextCompat.getDrawable(this, R.drawable.bg_card_unselected)
 
-        fun updateCard(isSelected: Boolean, card: android.view.View, badge: android.widget.TextView) {
+        fun updateCard(isSelected: Boolean, card: View, badge: android.widget.TextView) {
             card.background = if (isSelected) selectedBg else unselectedBg
             badge.text = if (isSelected) "• Activa" else "Toca para usar"
             badge.setTextColor(if (isSelected) primaryColor else secondaryColor)

@@ -12,4 +12,8 @@
     <string name="error_fetching">No se pudieron actualizar todas las tasas</string>
     <string name="theme_light_action">☀️ Claro</string>
     <string name="theme_dark_action">🌙 Oscuro</string>
+    <string name="btn_copy_ves">Copiar Bs.</string>
+    <string name="toast_copied_rate">Tasa copiada (%1$s): %2$s Bs.</string>
+    <string name="toast_copied_amount">Monto copiado: %1$s</string>
+    <string name="toast_nothing_to_copy">No hay monto para copiar</string>
 </resources>
