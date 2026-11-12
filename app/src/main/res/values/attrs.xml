@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="appBackgroundColor" format="color" />
+    <attr name="appSurfaceColor" format="color" />
+    <attr name="appSurfaceVariantColor" format="color" />
+    <attr name="appTextPrimaryColor" format="color" />
+    <attr name="appTextSecondaryColor" format="color" />
+    <attr name="appBorderColor" format="color" />
+    <attr name="appAccentColor" format="color" />
+    <attr name="appStatusColor" format="color" />
+</resources>

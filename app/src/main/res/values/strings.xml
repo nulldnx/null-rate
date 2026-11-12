@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Tasa</string>
+    <string name="title_official">BCV Oficial</string>
+    <string name="title_parallel">Paralelo</string>
+    <string name="label_usd">USD ($)</string>
+    <string name="label_ves">VES (Bs.)</string>
+    <string name="label_refresh">Actualizar</string>
+    <string name="status_updating">Actualizando...</string>
+    <string name="status_offline">Modo offline (última tasa guardada)</string>
+    <string name="status_updated_at">Actualizado: %s</string>
+    <string name="error_fetching">No se pudo actualizar la tasa</string>
+</resources>
