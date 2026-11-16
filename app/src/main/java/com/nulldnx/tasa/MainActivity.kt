@@ -11,11 +11,13 @@ import android.text.TextWatcher
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.nulldnx.tasa.databinding.ActivityMainBinding
+import com.nulldnx.tasa.databinding.DialogCustomRateBinding
 import kotlinx.coroutines.launch
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -29,7 +31,8 @@ enum class RateType(
     BCV_USD("Dólar BCV", "USD ($)", "$"),
     PARALELO_USD("Dólar Paralelo", "USD ($)", "$"),
     BCV_EUR("Euro BCV", "EUR (€)", "€"),
-    BINANCE_USDT("USDT Binance", "USDT (₮)", "₮")
+    BINANCE_USDT("USDT Binance", "USDT (₮)", "₮"),
+    CUSTOM("Tasa Personalizada", "USD ($)", "$")
 }
 
 class MainActivity : AppCompatActivity() {
@@ -40,6 +43,7 @@ class MainActivity : AppCompatActivity() {
 
     private var currentRates: ExchangeRates? = null
     private var selectedRateType: RateType = RateType.BCV_USD
+    private var customRate: Double = 0.0
 
     private var isUpdatingText: Boolean = false
 
@@ -51,6 +55,7 @@ class MainActivity : AppCompatActivity() {
         private const val PREFS_NAME = "tasa_prefs"
         private const val KEY_THEME = "pref_theme"
         private const val KEY_SELECTED_RATE = "pref_selected_rate"
+        private const val KEY_CUSTOM_RATE = "pref_custom_rate"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +70,10 @@ class MainActivity : AppCompatActivity() {
 
         repository = RateRepository(this)
 
+        // Restore custom rate
+        val savedCustomRateStr = prefs.getString(KEY_CUSTOM_RATE, "0.0")
+        customRate = savedCustomRateStr?.toDoubleOrNull() ?: 0.0
+
         // Restore selected rate
         val savedRateName = prefs.getString(KEY_SELECTED_RATE, RateType.BCV_USD.name)
         selectedRateType = try {
@@ -76,6 +85,8 @@ class MainActivity : AppCompatActivity() {
         updateThemeToggleButton()
         setupListeners()
         updateCurrencyLabels()
+        updateCustomRateDisplay()
+        updateCardVisuals()
 
         loadCachedAndFetch()
     }
@@ -140,6 +151,16 @@ class MainActivity : AppCompatActivity() {
         binding.cardParaleloUsd.setOnClickListener { selectRate(RateType.PARALELO_USD) }
         binding.cardBcvEur.setOnClickListener { selectRate(RateType.BCV_EUR) }
         binding.cardUsdt.setOnClickListener { selectRate(RateType.BINANCE_USDT) }
+        binding.cardCustomRate.setOnClickListener {
+            if (customRate <= 0.0) {
+                showCustomRateDialog()
+            } else {
+                selectRate(RateType.CUSTOM)
+            }
+        }
+        binding.btnEditCustomRate.setOnClickListener {
+            showCustomRateDialog()
+        }
 
         // Rate Card Long Click (Copy Rate)
         binding.cardBcvUsd.setOnLongClickListener { view ->
@@ -194,6 +215,21 @@ class MainActivity : AppCompatActivity() {
                     toastMsg = String.format(getString(R.string.toast_copied_rate), "USDT", formatted),
                     view = view
                 )
+            }
+            true
+        }
+
+        binding.cardCustomRate.setOnLongClickListener { view ->
+            if (customRate > 0.0) {
+                val formatted = df.format(customRate)
+                copyToClipboard(
+                    label = "Tasa Personalizada",
+                    textToCopy = formatted,
+                    toastMsg = String.format(getString(R.string.toast_copied_rate), "Personalizada", formatted),
+                    view = view
+                )
+            } else {
+                showCustomRateDialog()
             }
             true
         }
@@ -316,14 +352,80 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun selectRate(type: RateType) {
-        if (selectedRateType != type) {
-            selectedRateType = type
-            prefs.edit().putString(KEY_SELECTED_RATE, type.name).apply()
-            updateCurrencyLabels()
-            updateCardVisuals()
-            recalculateFromCurrentForeign()
+    private fun showCustomRateDialog() {
+        val dialogBinding = DialogCustomRateBinding.inflate(layoutInflater)
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogBinding.root)
+            .create()
+
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+
+        val bcv = currentRates?.bcvUsd ?: 0.0
+        val paralelo = currentRates?.paraleloUsd ?: 0.0
+
+        if (bcv > 0.0 || paralelo > 0.0) {
+            dialogBinding.tvCustomRateRef.text = buildString {
+                append("Ingresa el valor por dólar a calcular:\n")
+                if (bcv > 0.0) append("Ref. BCV: ${df.format(bcv)} Bs. ")
+                if (paralelo > 0.0) append("• Paralelo: ${df.format(paralelo)} Bs.")
+            }
         }
+
+        if (customRate > 0.0) {
+            val formatted = df.format(customRate)
+            dialogBinding.etCustomRateInput.setText(formatted)
+            dialogBinding.etCustomRateInput.setSelection(formatted.length)
+        }
+
+        dialogBinding.btnQuickCopyBcv.setOnClickListener {
+            if (bcv > 0.0) {
+                val formatted = df.format(bcv)
+                dialogBinding.etCustomRateInput.setText(formatted)
+                dialogBinding.etCustomRateInput.setSelection(formatted.length)
+            }
+        }
+
+        dialogBinding.btnQuickCopyParalelo.setOnClickListener {
+            if (paralelo > 0.0) {
+                val formatted = df.format(paralelo)
+                dialogBinding.etCustomRateInput.setText(formatted)
+                dialogBinding.etCustomRateInput.setSelection(formatted.length)
+            }
+        }
+
+        dialogBinding.btnCancelCustomRate.setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialogBinding.btnApplyCustomRate.setOnClickListener {
+            val inputStr = dialogBinding.etCustomRateInput.text.toString().trim()
+            val parsed = inputStr.toDoubleOrNull()
+            if (parsed == null || parsed <= 0.0) {
+                Toast.makeText(this, getString(R.string.toast_invalid_rate), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+
+            customRate = parsed
+            prefs.edit().putString(KEY_CUSTOM_RATE, parsed.toString()).apply()
+            updateCustomRateDisplay()
+            selectRate(RateType.CUSTOM)
+            recalculateFromCurrentForeign()
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun selectRate(type: RateType) {
+        if (type == RateType.CUSTOM && customRate <= 0.0) {
+            showCustomRateDialog()
+            return
+        }
+        selectedRateType = type
+        prefs.edit().putString(KEY_SELECTED_RATE, type.name).apply()
+        updateCurrencyLabels()
+        updateCardVisuals()
+        recalculateFromCurrentForeign()
     }
 
     private fun updateCurrencyLabels() {
@@ -335,6 +437,14 @@ class MainActivity : AppCompatActivity() {
         binding.btnQuick20.text = "$s 20"
         binding.btnQuick50.text = "$s 50"
         binding.btnQuick100.text = "$s 100"
+    }
+
+    private fun updateCustomRateDisplay() {
+        binding.tvCustomRate.text = if (customRate > 0.0) {
+            String.format(Locale.US, "%.2f Bs.", customRate)
+        } else {
+            "Sin definir"
+        }
     }
 
     private fun setForeignAmount(amount: Double) {
@@ -354,12 +464,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun getActiveRateValue(): Double {
+        if (selectedRateType == RateType.CUSTOM) {
+            return customRate
+        }
         val r = currentRates ?: return 0.0
         return when (selectedRateType) {
             RateType.BCV_USD -> r.bcvUsd
             RateType.PARALELO_USD -> r.paraleloUsd
             RateType.BCV_EUR -> r.bcvEur
             RateType.BINANCE_USDT -> r.binanceUsdt
+            RateType.CUSTOM -> customRate
         }
     }
 
@@ -379,6 +493,19 @@ class MainActivity : AppCompatActivity() {
         updateCard(selectedRateType == RateType.PARALELO_USD, binding.cardParaleloUsd, binding.badgeParaleloUsd)
         updateCard(selectedRateType == RateType.BCV_EUR, binding.cardBcvEur, binding.badgeBcvEur)
         updateCard(selectedRateType == RateType.BINANCE_USDT, binding.cardUsdt, binding.badgeUsdt)
+        updateCard(selectedRateType == RateType.CUSTOM, binding.cardCustomRate, binding.badgeCustomRate)
+
+        // Comparison badge
+        val bcv = currentRates?.bcvUsd ?: 0.0
+        if (selectedRateType == RateType.CUSTOM && customRate > 0.0 && bcv > 0.0) {
+            val diff = customRate - bcv
+            val pct = (diff / bcv) * 100.0
+            val sign = if (diff >= 0) "+" else ""
+            binding.tvCustomComparison.visibility = View.VISIBLE
+            binding.tvCustomComparison.text = String.format(Locale.US, "vs BCV: %s%.2f Bs. (%s%.1f%%)", sign, diff, sign, pct)
+        } else {
+            binding.tvCustomComparison.visibility = View.GONE
+        }
     }
 
     private fun getColorFromAttr(attrResId: Int): Int {
@@ -421,6 +548,7 @@ class MainActivity : AppCompatActivity() {
         binding.tvParaleloUsdRate.text = String.format(Locale.US, "%.2f Bs.", rates.paraleloUsd)
         binding.tvBcvEurRate.text = String.format(Locale.US, "%.2f Bs.", rates.bcvEur)
         binding.tvUsdtRate.text = String.format(Locale.US, "%.2f Bs.", rates.binanceUsdt)
+        updateCustomRateDisplay()
 
         val statusText = if (rates.isFromCache) {
             "${getString(R.string.status_offline)} • ${rates.lastUpdated}"

@@ -4,6 +4,7 @@
     <string name="title_paralelo_usd">Paralelo</string>
     <string name="title_bcv_eur">Euro BCV</string>
     <string name="title_usdt">USDT Binance</string>
+    <string name="title_custom_rate">Tasa Personalizada</string>
     <string name="label_ves">VES (Bs.)</string>
     <string name="label_refresh">Actualizar</string>
     <string name="status_updating">Actualizando tasas...</string>
@@ -16,4 +17,8 @@
     <string name="toast_copied_rate">Tasa copiada (%1$s): %2$s Bs.</string>
     <string name="toast_copied_amount">Monto copiado: %1$s</string>
     <string name="toast_nothing_to_copy">No hay monto para copiar</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="btn_apply">Aplicar</string>
+    <string name="btn_adjust">✏️ Ajustar</string>
+    <string name="toast_invalid_rate">Ingresa una tasa válida mayor a 0</string>
 </resources>
