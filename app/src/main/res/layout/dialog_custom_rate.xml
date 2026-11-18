@@ -19,7 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Ingresa el valor por dólar a calcular:"
+        android:text="Enter rate per dollar to calculate:"
         android:textColor="?attr/appTextSecondaryColor"
         android:textSize="13sp" />
 
@@ -29,7 +29,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:background="@drawable/bg_input"
-        android:hint="Ej. 52.50"
+        android:hint="e.g. 52.50"
         android:importantForAutofill="no"
         android:inputType="numberDecimal"
         android:padding="12dp"
@@ -56,7 +56,7 @@
             android:gravity="center"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="Copiar BCV"
+            android:text="Copy BCV"
             android:textColor="?attr/appTextPrimaryColor"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -73,7 +73,7 @@
             android:gravity="center"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="Copiar Paralelo"
+            android:text="Copy Parallel"
             android:textColor="?attr/appTextPrimaryColor"
             android:textSize="12sp"
             android:textStyle="bold" />

@@ -187,7 +187,7 @@ class RateRepository(context: Context) {
                     return@coroutineScope if (cached != null) {
                         Result.success(cached)
                     } else {
-                        Result.failure(Exception("No se pudieron obtener las tasas"))
+                        Result.failure(Exception("Could not fetch exchange rates"))
                     }
                 }
 

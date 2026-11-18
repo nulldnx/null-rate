@@ -121,7 +121,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="• Activa"
+                    android:text="• Active"
                     android:textColor="?attr/appTextPrimaryColor"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -163,7 +163,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Toca para usar"
+                    android:text="Tap to use"
                     android:textColor="?attr/appTextSecondaryColor"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -213,7 +213,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Toca para usar"
+                    android:text="Tap to use"
                     android:textColor="?attr/appTextSecondaryColor"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -254,7 +254,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Toca para usar"
+                    android:text="Tap to use"
                     android:textColor="?attr/appTextSecondaryColor"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -302,7 +302,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Toca para usar"
+                    android:text="Tap to use"
                     android:textColor="?attr/appTextSecondaryColor"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -343,7 +343,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Calculadora"
+                android:text="Calculator"
                 android:textColor="?attr/appTextPrimaryColor"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -447,7 +447,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Atajos rápidos"
+            android:text="Quick shortcuts"
             android:textColor="?attr/appTextSecondaryColor"
             android:textSize="12sp" />
 
@@ -592,7 +592,7 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="14dp"
                     android:paddingBottom="8dp"
-                    android:text="Limpiar"
+                    android:text="Clear"
                     android:textColor="?attr/appTextSecondaryColor"
                     android:textSize="13sp"
                     android:textStyle="bold" />

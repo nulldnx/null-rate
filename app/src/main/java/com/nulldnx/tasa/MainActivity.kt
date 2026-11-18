@@ -28,11 +28,11 @@ enum class RateType(
     val currencyLabel: String,
     val symbol: String
 ) {
-    BCV_USD("Dólar BCV", "USD ($)", "$"),
-    PARALELO_USD("Dólar Paralelo", "USD ($)", "$"),
-    BCV_EUR("Euro BCV", "EUR (€)", "€"),
-    BINANCE_USDT("USDT Binance", "USDT (₮)", "₮"),
-    CUSTOM("Tasa Personalizada", "USD ($)", "$")
+    BCV_USD("BCV Dollar", "USD ($)", "$"),
+    PARALELO_USD("Parallel Dollar", "USD ($)", "$"),
+    BCV_EUR("BCV Euro", "EUR (€)", "€"),
+    BINANCE_USDT("Binance USDT", "USDT (₮)", "₮"),
+    CUSTOM("Custom Rate", "USD ($)", "$")
 }
 
 class MainActivity : AppCompatActivity() {
@@ -168,7 +168,7 @@ class MainActivity : AppCompatActivity() {
             if (rate > 0.0) {
                 val formatted = df.format(rate)
                 copyToClipboard(
-                    label = "Tasa BCV",
+                    label = "BCV Rate",
                     textToCopy = formatted,
                     toastMsg = String.format(getString(R.string.toast_copied_rate), "BCV", formatted),
                     view = view
@@ -182,9 +182,9 @@ class MainActivity : AppCompatActivity() {
             if (rate > 0.0) {
                 val formatted = df.format(rate)
                 copyToClipboard(
-                    label = "Tasa Paralelo",
+                    label = "Parallel Rate",
                     textToCopy = formatted,
-                    toastMsg = String.format(getString(R.string.toast_copied_rate), "Paralelo", formatted),
+                    toastMsg = String.format(getString(R.string.toast_copied_rate), "Parallel", formatted),
                     view = view
                 )
             }
@@ -196,7 +196,7 @@ class MainActivity : AppCompatActivity() {
             if (rate > 0.0) {
                 val formatted = df.format(rate)
                 copyToClipboard(
-                    label = "Tasa Euro BCV",
+                    label = "BCV Euro Rate",
                     textToCopy = formatted,
                     toastMsg = String.format(getString(R.string.toast_copied_rate), "Euro", formatted),
                     view = view
@@ -210,7 +210,7 @@ class MainActivity : AppCompatActivity() {
             if (rate > 0.0) {
                 val formatted = df.format(rate)
                 copyToClipboard(
-                    label = "Tasa USDT",
+                    label = "USDT Rate",
                     textToCopy = formatted,
                     toastMsg = String.format(getString(R.string.toast_copied_rate), "USDT", formatted),
                     view = view
@@ -223,9 +223,9 @@ class MainActivity : AppCompatActivity() {
             if (customRate > 0.0) {
                 val formatted = df.format(customRate)
                 copyToClipboard(
-                    label = "Tasa Personalizada",
+                    label = "Custom Rate",
                     textToCopy = formatted,
-                    toastMsg = String.format(getString(R.string.toast_copied_rate), "Personalizada", formatted),
+                    toastMsg = String.format(getString(R.string.toast_copied_rate), "Custom", formatted),
                     view = view
                 )
             } else {
@@ -239,7 +239,7 @@ class MainActivity : AppCompatActivity() {
             val text = binding.etVes.text.toString().trim()
             if (text.isNotEmpty()) {
                 copyToClipboard(
-                    label = "Monto VES",
+                    label = "VES Amount",
                     textToCopy = text,
                     toastMsg = String.format(getString(R.string.toast_copied_amount), "$text Bs."),
                     view = view
@@ -254,7 +254,7 @@ class MainActivity : AppCompatActivity() {
             val text = binding.etForeign.text.toString().trim()
             if (text.isNotEmpty()) {
                 copyToClipboard(
-                    label = "Monto Divisa",
+                    label = "Foreign Amount",
                     textToCopy = text,
                     toastMsg = String.format(getString(R.string.toast_copied_amount), "$text ${selectedRateType.symbol}"),
                     view = view
@@ -270,7 +270,7 @@ class MainActivity : AppCompatActivity() {
             val text = binding.etVes.text.toString().trim()
             if (text.isNotEmpty()) {
                 copyToClipboard(
-                    label = "Monto VES",
+                    label = "VES Amount",
                     textToCopy = text,
                     toastMsg = String.format(getString(R.string.toast_copied_amount), "$text Bs."),
                     view = view
@@ -365,9 +365,9 @@ class MainActivity : AppCompatActivity() {
 
         if (bcv > 0.0 || paralelo > 0.0) {
             dialogBinding.tvCustomRateRef.text = buildString {
-                append("Ingresa el valor por dólar a calcular:\n")
+                append("Enter rate per dollar to calculate:\n")
                 if (bcv > 0.0) append("Ref. BCV: ${df.format(bcv)} Bs. ")
-                if (paralelo > 0.0) append("• Paralelo: ${df.format(paralelo)} Bs.")
+                if (paralelo > 0.0) append("• Parallel: ${df.format(paralelo)} Bs.")
             }
         }
 
@@ -443,7 +443,7 @@ class MainActivity : AppCompatActivity() {
         binding.tvCustomRate.text = if (customRate > 0.0) {
             String.format(Locale.US, "%.2f Bs.", customRate)
         } else {
-            "Sin definir"
+            "Not set"
         }
     }
 
@@ -485,7 +485,7 @@ class MainActivity : AppCompatActivity() {
 
         fun updateCard(isSelected: Boolean, card: View, badge: android.widget.TextView) {
             card.background = if (isSelected) selectedBg else unselectedBg
-            badge.text = if (isSelected) "• Activa" else "Toca para usar"
+            badge.text = if (isSelected) "• Active" else "Tap to use"
             badge.setTextColor(if (isSelected) primaryColor else secondaryColor)
         }
 
@@ -534,7 +534,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 Toast.makeText(
                     this@MainActivity,
-                    "Error de conexión: ${err.localizedMessage}",
+                    "Connection error: ${err.localizedMessage}",
                     Toast.LENGTH_SHORT
                 ).show()
             }
