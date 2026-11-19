@@ -47,8 +47,8 @@ class MainActivity : AppCompatActivity() {
 
     private var isUpdatingText: Boolean = false
 
-    private val df = DecimalFormat("0.##", DecimalFormatSymbols(Locale.US)).apply {
-        isGroupingUsed = false
+    private val df = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US)).apply {
+        isGroupingUsed = true
     }
 
     companion object {
@@ -301,7 +301,7 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
 
-                val foreignVal = input.toDoubleOrNull()
+                val foreignVal = input.replace(",", "").toDoubleOrNull()
                 if (foreignVal != null) {
                     val vesVal = foreignVal * rate
                     isUpdatingText = true
@@ -326,7 +326,7 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
 
-                val vesVal = input.toDoubleOrNull()
+                val vesVal = input.replace(",", "").toDoubleOrNull()
                 if (vesVal != null) {
                     val foreignVal = vesVal / rate
                     isUpdatingText = true
@@ -399,7 +399,7 @@ class MainActivity : AppCompatActivity() {
 
         dialogBinding.btnApplyCustomRate.setOnClickListener {
             val inputStr = dialogBinding.etCustomRateInput.text.toString().trim()
-            val parsed = inputStr.toDoubleOrNull()
+            val parsed = inputStr.replace(",", "").toDoubleOrNull()
             if (parsed == null || parsed <= 0.0) {
                 Toast.makeText(this, getString(R.string.toast_invalid_rate), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -441,7 +441,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateCustomRateDisplay() {
         binding.tvCustomRate.text = if (customRate > 0.0) {
-            String.format(Locale.US, "%.2f Bs.", customRate)
+            String.format(Locale.US, "%,.2f Bs.", customRate)
         } else {
             "Not set"
         }
@@ -454,7 +454,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun recalculateFromCurrentForeign() {
-        val current = binding.etForeign.text.toString().toDoubleOrNull()
+        val current = binding.etForeign.text.toString().replace(",", "").toDoubleOrNull()
         val rate = getActiveRateValue()
         if (current != null && rate > 0.0) {
             isUpdatingText = true
@@ -502,7 +502,7 @@ class MainActivity : AppCompatActivity() {
             val pct = (diff / bcv) * 100.0
             val sign = if (diff >= 0) "+" else ""
             binding.tvCustomComparison.visibility = View.VISIBLE
-            binding.tvCustomComparison.text = String.format(Locale.US, "vs BCV: %s%.2f Bs. (%s%.1f%%)", sign, diff, sign, pct)
+            binding.tvCustomComparison.text = String.format(Locale.US, "vs BCV: %s%,.2f Bs. (%s%.1f%%)", sign, diff, sign, pct)
         } else {
             binding.tvCustomComparison.visibility = View.GONE
         }
@@ -544,10 +544,10 @@ class MainActivity : AppCompatActivity() {
     private fun applyRates(rates: ExchangeRates) {
         currentRates = rates
 
-        binding.tvBcvUsdRate.text = String.format(Locale.US, "%.2f Bs.", rates.bcvUsd)
-        binding.tvParaleloUsdRate.text = String.format(Locale.US, "%.2f Bs.", rates.paraleloUsd)
-        binding.tvBcvEurRate.text = String.format(Locale.US, "%.2f Bs.", rates.bcvEur)
-        binding.tvUsdtRate.text = String.format(Locale.US, "%.2f Bs.", rates.binanceUsdt)
+        binding.tvBcvUsdRate.text = String.format(Locale.US, "%,.2f Bs.", rates.bcvUsd)
+        binding.tvParaleloUsdRate.text = String.format(Locale.US, "%,.2f Bs.", rates.paraleloUsd)
+        binding.tvBcvEurRate.text = String.format(Locale.US, "%,.2f Bs.", rates.bcvEur)
+        binding.tvUsdtRate.text = String.format(Locale.US, "%,.2f Bs.", rates.binanceUsdt)
         updateCustomRateDisplay()
 
         val statusText = if (rates.isFromCache) {

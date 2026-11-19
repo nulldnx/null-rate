@@ -32,16 +32,18 @@
         android:hint="e.g. 52.50"
         android:importantForAutofill="no"
         android:inputType="numberDecimal"
-        android:padding="12dp"
+        android:minHeight="54dp"
+        android:padding="16dp"
         android:textColor="?attr/appTextPrimaryColor"
         android:textColorHint="?attr/appTextSecondaryColor"
-        android:textSize="16sp" />
+        android:textSize="18sp"
+        android:textStyle="bold" />
 
     <!-- Quick copy reference chips -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
         <TextView
@@ -54,11 +56,12 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
             android:text="Copy BCV"
             android:textColor="?attr/appTextPrimaryColor"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <TextView
@@ -71,11 +74,12 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:minHeight="44dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
             android:text="Copy Parallel"
             android:textColor="?attr/appTextPrimaryColor"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -83,7 +87,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="22dp"
         android:gravity="end"
         android:orientation="horizontal">
 
@@ -94,13 +98,15 @@
             android:background="@drawable/bg_chip"
             android:clickable="true"
             android:focusable="true"
-            android:paddingStart="16dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="10dp"
+            android:gravity="center"
+            android:minHeight="44dp"
+            android:paddingStart="18dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="12dp"
             android:text="@string/btn_cancel"
             android:textColor="?attr/appTextSecondaryColor"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
@@ -111,13 +117,15 @@
             android:background="@drawable/bg_card_selected"
             android:clickable="true"
             android:focusable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="10dp"
+            android:gravity="center"
+            android:minHeight="44dp"
+            android:paddingStart="22dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="12dp"
             android:text="@string/btn_apply"
             android:textColor="?attr/appTextPrimaryColor"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
