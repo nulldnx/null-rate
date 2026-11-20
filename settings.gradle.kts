@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Tasa"
+rootProject.name = "Rate"
 include(":app")
